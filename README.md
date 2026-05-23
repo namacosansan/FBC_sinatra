@@ -41,6 +41,7 @@ Ruby / Sinatra / PostgreSQL を使用して作成したシンプルなメモア�
 ```bash
 git clone https://github.com/namacosansan/FBC_sinatra.git
 cd FBC_sinatra
+git switch -c my_branch
 ```
 
 ### Gem をインストール
