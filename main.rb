@@ -34,27 +34,25 @@ def load_memos(conn)
 end
 
 def find_memo(conn, id)
-  conn.exec("SELECT * FROM memos WHERE id = #{id}").first
+  conn.exec_params('SELECT * FROM memos WHERE id = $1', [id]).first
 end
 
 def save_memo(conn, memo)
-  conn.exec(
-    "INSERT INTO memos (title, content)
-     VALUES ('#{memo['title']}', '#{memo['content']}')"
+  conn.exec_params(
+    'INSERT INTO memos (title, content) VALUES ($1, $2)',
+    [memo['title'], memo['content']]
   )
 end
 
 def update_memo(conn, id, memo)
-  conn.exec(
-    "UPDATE memos
-     SET title = '#{memo['title']}',
-         content = '#{memo['content']}'
-     WHERE id = #{id}"
+  conn.exec_params(
+    'UPDATE memos SET title = $1, content = $2 WHERE id = $3',
+    [memo['title'], memo['content'], id]
   )
 end
 
 def delete_memo(conn, id)
-  conn.exec("DELETE FROM memos WHERE id = #{id}")
+  conn.exec_params('DELETE FROM memos WHERE id = $1', [id])
 end
 
 after do
@@ -71,8 +69,8 @@ get '/memos/new' do
 end
 
 post '/memos' do
-  save_memo(@conn, params)
   ensure_title_presence(params['title'])
+  save_memo(@conn, params)
   redirect '/memos'
 end
 
@@ -92,7 +90,7 @@ get '/memos/:id/edit' do
 end
 
 patch '/memos/:id' do
-  update_memo(@conn, params[:id], params)
   ensure_title_presence(params['title'])
+  update_memo(@conn, params[:id], params)
   redirect "/memos/#{params[:id]}"
 end
