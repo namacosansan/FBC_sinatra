@@ -3,19 +3,17 @@
 source "https://rubygems.org"
 
 # gem "rails"
-gem "sinatra", "~> 4.1"
+gem 'csv'
+gem 'puma'
+gem 'rackup'
+gem 'sinatra', '~> 4.1'
 gem 'sinatra-contrib'
-gem "rackup"
-gem "puma"
-gem "csv"
-
-
 
 group :development do
+  gem 'sinatra-reloader'
+  gem 'rubocop'
   gem 'rubocop-fjord', require: false
-end
-
-group :development do
   gem 'erb_lint', require: false
 end
 
+gem 'pg', '~> 1.6'

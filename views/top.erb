@@ -1,8 +1,8 @@
 <ul>
-  <% @memos.each_with_index do |memo, index| %>
+  <% @memos.each do |memo| %>
     <li>
-      <a href="/memos/<%= index %>">
-        <strong><%= h(memo["title"]) %></strong>
+      <a href="/memos/<%= memo['id'] %>">
+        <strong><%= h(memo['title']) %></strong>
       </a>
     </li>
   <% end %>

@@ -2,7 +2,7 @@
 
 require 'sinatra'
 require 'sinatra/reloader'
-require 'csv'
+require 'pg'
 require 'cgi'
 
 set :method_override, true
@@ -21,29 +21,48 @@ helpers do
   end
 end
 
-MEMO_FILE = 'memos.csv'
-
-def load_memos
-  return [] unless File.exist?(MEMO_FILE)
-
-  memos = []
-  CSV.foreach(MEMO_FILE, headers: true) do |row|
-    memos << row.to_hash
-  end
-  memos
+def connection
+  PG.connect(dbname: 'sinatra_pg_sample', port: 5433)
 end
 
-def save_memos(memos)
-  CSV.open(MEMO_FILE, 'w') do |csv|
-    csv << %w[title content]
-    memos.each do |memo|
-      csv << [memo['title'], memo['content']]
-    end
-  end
+before do
+  @conn = connection
+end
+
+def load_memos(conn)
+  conn.exec('SELECT * FROM memos ORDER BY id').to_a
+end
+
+def find_memo(conn, id)
+  conn.exec("SELECT * FROM memos WHERE id = #{id}").first
+end
+
+def save_memo(conn, memo)
+  conn.exec(
+    "INSERT INTO memos (title, content)
+     VALUES ('#{memo['title']}', '#{memo['content']}')"
+  )
+end
+
+def update_memo(conn, id, memo)
+  conn.exec(
+    "UPDATE memos
+     SET title = '#{memo['title']}',
+         content = '#{memo['content']}'
+     WHERE id = #{id}"
+  )
+end
+
+def delete_memo(conn, id)
+  conn.exec("DELETE FROM memos WHERE id = #{id}")
+end
+
+after do
+  @conn&.close
 end
 
 get '/memos' do
-  @memos = load_memos
+  @memos = load_memos(@conn)
   erb :top
 end
 
@@ -52,60 +71,28 @@ get '/memos/new' do
 end
 
 post '/memos' do
-  title = params[:title]&.strip
-  params[:content]
-
-  ensure_title_presence(title)
-
-  memos = load_memos
-  memos << {
-    'title' => params[:title],
-    'content' => params[:content]
-  }
-  save_memos(memos)
+  save_memo(@conn, params)
+  ensure_title_presence(params['title'])
   redirect '/memos'
 end
 
 get '/memos/:id' do
-  memos = load_memos
-  index = params[:id].to_i
-  memo = memos[index]
-
-  @id = index
-  @title = memo['title']
-  @content = memo['content']
+  @memo = find_memo(@conn, params[:id])
   erb :memos
 end
 
 delete '/memos/:id' do
-  memos = load_memos
-  index = params[:id].to_i
-  memos.delete_at(index)
-  save_memos(memos)
+  delete_memo(@conn, params[:id])
   redirect '/memos'
 end
 
 get '/memos/:id/edit' do
-  memos = load_memos
-  index = params[:id].to_i
-  memo = memos[index]
-
-  @id = index
-  @title = memo['title']
-  @content = memo['content']
+  @memo = find_memo(@conn, params[:id])
   erb :memo_edit
 end
 
 patch '/memos/:id' do
-  index = params[:id].to_i
-  title = params[:title]
-  content = params[:content]
-
-  ensure_title_presence(title)
-
-  memos = load_memos
-  memos[index]['title'] = title
-  memos[index]['content'] = content
-  save_memos(memos)
-  redirect '/memos'
+  update_memo(@conn, params[:id], params)
+  ensure_title_presence(params['title'])
+  redirect "/memos/#{params[:id]}"
 end
