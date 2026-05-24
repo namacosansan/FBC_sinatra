@@ -39,11 +39,11 @@ Ruby / Sinatra / PostgreSQL を使用して作成したシンプルなメモア�
 ### リポジトリをクローン
 
 ```bash
-git clone https://github.com/namacosansan/FBC_sinatra.git
+git clone -b my_sinatra_db https://github.com/namacosansan/FBC_sinatra.git
+(ブランチ削除後：git clone https://github.com/namacosansan/FBC_sinatra.git）
 cd FBC_sinatra
-git switch -c my_branch
 ```
-
+）
 ### Gem をインストール
 
 ```bash
@@ -53,7 +53,8 @@ bundle install
 ### PostgreSQL を起動
 
 ```bash
-brew services start postgresql
+brew services start postgresql@XX
+※XXはバージョン
 ```
 
 ### データベース作成
@@ -64,7 +65,7 @@ createdb -p 5433 sinatra_pg_sample
 
 ### PostgreSQL 接続設定
 
-※このアプリでは PostgreSQL の `5433` ポートを使用しています。
+※このアプリでは PostgreSQL の `5433` ポートを使用しています。defaultは、main.rbを`5432`に書き換えてください
 
 ```ruby
 PG.connect(
